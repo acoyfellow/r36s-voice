@@ -19,23 +19,34 @@ function telemetry() {
   const t1 = readNum("/sys/class/thermal/thermal_zone1/temp");
   const temps = [t0, t1].filter((v) => v !== null && !Number.isNaN(v));
   const socC = temps.length ? Math.max(...temps) / 1000 : 0;
-  let batteryPct = 100, currentMa = 509;
+
+  let batteryPct = 100, acOnline = false, batteryCurrentMa = null;
   try {
-    const ps = fs.readdirSync("/sys/class/power_supply");
-    for (const d of ps) {
+    for (const d of fs.readdirSync("/sys/class/power_supply")) {
       const cap = readNum(`/sys/class/power_supply/${d}/capacity`);
       if (cap !== null && !Number.isNaN(cap)) batteryPct = cap;
+      const on = readNum(`/sys/class/power_supply/${d}/online`);
+      if (on === 1) acOnline = true;
       const cur = readNum(`/sys/class/power_supply/${d}/current_now`);
-      if (cur !== null && !Number.isNaN(cur) && Math.abs(cur) > 0) currentMa = Math.abs(cur) / 1000;
+      if (d === "battery" && cur !== null && !Number.isNaN(cur)) batteryCurrentMa = Math.abs(cur) / 1000;
     }
   } catch {}
-  let ramMiB = 30;
+  // maxwell calibration: +509 mA is the physically measured R36S wall-AC operating point;
+  // the battery rail only reports net charge current, so it is not the supply draw.
+  const currentMa = acOnline ? 509 : (batteryCurrentMa ?? 250);
+
+  let memTotalMiB = 0, memUsedMiB = 0;
   try {
     const mi = fs.readFileSync("/proc/meminfo", "utf8");
     const g = (k) => Number((mi.match(new RegExp(k + ":\\s+(\\d+)")) || [0, 0])[1]) / 1024;
-    ramMiB = g("MemTotal") - g("MemAvailable");
+    memTotalMiB = g("MemTotal");
+    memUsedMiB = memTotalMiB - g("MemAvailable");
   } catch {}
-  return { socC, batteryPct, currentMa, ramMiB, zone0C: t0 === null ? null : t0 / 1000, zone1C: t1 === null ? null : t1 / 1000 };
+  // maxwell's RAM ceiling is calibrated at 64 MiB; this board has ~1 GiB, so the
+  // pressure feature is the used fraction expressed in 64 MiB-envelope units.
+  const ramMiB = memTotalMiB > 0 ? (memUsedMiB / memTotalMiB) * 64 : memUsedMiB;
+  return { socC, batteryPct, currentMa, ramMiB, acOnline, memTotalMiB, memUsedMiB,
+           zone0C: t0 === null ? null : t0 / 1000, zone1C: t1 === null ? null : t1 / 1000 };
 }
 
 function infer(w, feats) {
@@ -72,7 +83,7 @@ function gate() {
   const out = {
     schema: "s0.gate.v1",
     gatekeeper: { bytes: Buffer.byteLength(raw), sha256: crypto.createHash("sha256").update(raw).digest("hex"), arch: w.arch, params: w.params },
-    telemetry: { zone0C: t.zone0C, zone1C: t.zone1C, socC: +t.socC.toFixed(3), batteryPct: t.batteryPct, currentMa: t.currentMa, ramMiB: +t.ramMiB.toFixed(1) },
+    telemetry: { zone0C: t.zone0C, zone1C: t.zone1C, socC: +t.socC.toFixed(3), batteryPct: t.batteryPct, currentMa: t.currentMa, acOnline: t.acOnline, memTotalMiB: +t.memTotalMiB.toFixed(1), memUsedMiB: +t.memUsedMiB.toFixed(1), ramPressureMiB: +t.ramMiB.toFixed(1) },
     feats: feats.map((v) => +v.toFixed(3)),
     demonAction: r.action,
     action,
