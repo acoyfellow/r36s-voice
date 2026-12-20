@@ -4,12 +4,12 @@ const cfg = fs.readFileSync("piper-phoneme-config.json", "utf8");
 const binB64 = fs.readFileSync("tiny_f16.bin").toString("base64");
 let html = fs.readFileSync("index.html", "utf8");
 
-// Replace the <script type="module">...</script> block with self-contained inline module
+// Replace the <script>...</script> block with self-contained inline module
 const start = html.indexOf('<script type="module">');
 const end = html.indexOf('</script>', start) + '</script>'.length;
 const inlineScript = `<script type="module">
 ${bundle}
-const { parse_blob, synthesize_ids, stored_numbers } = globalThis.SanoTTS;
+const { parse_blob, synthesize_ids, stored_numbers } = SanoTTS;
 const CFG = ${cfg};
 const BIN_B64 = "${binB64}";
 function decodeB64(b64) {
