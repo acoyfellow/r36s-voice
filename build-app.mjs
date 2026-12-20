@@ -1,5 +1,5 @@
 import fs from "node:fs";
-const bundle = fs.readFileSync("sano_bundle.js", "utf8");
+const bundle = fs.readFileSync("sano_iife.js", "utf8");
 const cfg = fs.readFileSync("piper-phoneme-config.json", "utf8");
 const binB64 = fs.readFileSync("tiny_f16.bin").toString("base64");
 let html = fs.readFileSync("index.html", "utf8");
@@ -8,7 +8,8 @@ let html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf('<script type="module">');
 const end = html.indexOf('</script>', start) + '</script>'.length;
 const inlineScript = `<script type="module">
-${bundle.replace(/export\s*\{[^}]*\}\s*;?\s*$/, "")}
+${bundle}
+const { parse_blob, synthesize_ids, stored_numbers } = globalThis.SanoTTS;
 const CFG = ${cfg};
 const BIN_B64 = "${binB64}";
 function decodeB64(b64) {
