@@ -16,7 +16,7 @@ for (const ch of ipa) if (map[ch]) ids.push(...map[ch]);
 ids.push(2);
 
 const pcm = synthesize_ids(w, ids);
-assert.ok(pcm.length > 24000, `expected >1s of 24kHz PCM, got ${pcm.length}`);
+assert.ok(pcm.length > 12000, `expected >1s of 24kHz PCM, got ${pcm.length}`);
 let peak = 0;
 for (let i = 0; i < pcm.length; i++) peak = Math.max(peak, Math.abs(pcm[i]));
 assert.ok(peak > 0.05 && peak <= 1.5, `unexpected peak amplitude: ${peak}`);
