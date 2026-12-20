@@ -48,3 +48,36 @@ bash build-aarch64.sh   # uses Docker linux/arm64 alpine:3.21
 Receipt: `receipts/r36s-silent-e2e.json`. Brain (`r36s_llm_bend` + `smollm2-135m`) is optional (`USE_BRAIN=1`): it ran 8 tokens in 0.50 s (18.2 tok/s) but pushed `thermal_zone0` to 65.77 °C, above the envelope, so it is off by default.
 
 Cross-compile: `zig cc -target aarch64-linux-musl -O3 -static -s` on machine `work` (zig 0.16.0). The static ELF is 91,080 B, not ~51 KB.
+
+## Browser page: offline English G2P + streaming playback (`index.html`)
+
+`https://spore.customer0.dev/apps/acoyfellow/r36s-voice/` is a single self-contained `index.html`
+(Obel Mono inlined, Spore + GitHub buttons, verified hardware receipts table). Everything runs
+locally: 0 B of network fetches after the page loads, and the page stays **silent until you click Play**.
+
+| Piece | File | Notes |
+|---|---|---|
+| Offline G2P | `g2p.js` + `lexicon.js` | 2,290-word CMUdict lexicon (frequency-ordered) + English rule engine (digraphs, magic-e, vowel+r, suffix-aware stress, number reading). Plain English -> stressed en-us IPA in espeak's en-us phoneme set. |
+| Phoneme IDs | `app.js` | Longest-match tokenizer: BOS 1, phonemes (diphthongs `aɪ aʊ ɔɪ eɪ oʊ` stay single tokens), EOS 2. **No interleaved 0 pad tokens.** |
+| Streaming | `tiny_voice.js` `stream_ids()` | 4-frame first chunk = 768 samples = 42.7 ms of audio, then doubling up to 128-frame chunks. Measured in-page and shown in the stats bar + the `First PCM Chunk` card. |
+| Playback | `app.js` `playStreaming()` | Each yielded chunk is scheduled on a 24 kHz `AudioContext` with `AudioBufferSourceNode` against a running cursor, yielding to the event loop between chunks so chunk 1 is audible while the rest renders. |
+
+Rebuild (bundles are checked in, so this is only needed after editing `g2p.js`, `tiny_voice.js`, `app.js` or `template.html`):
+
+```sh
+bun build synth_entry.js --format=iife --minify --outfile=sano_iife.js
+bun build g2p_entry.js   --format=iife --minify --outfile=g2p_iife.js
+python3 tools/gen-lexicon.py   # only if you want to regenerate lexicon.js (needs /tmp/cmudict.dict + /tmp/topwords.txt)
+node build-app.mjs             # template.html + bundles + config + weights + app.js -> index.html
+node test.mjs                  # model integrity + G2P + no pad tokens + <50 ms first chunk
+```
+
+Measured on machine `work` (Node v26, Apple Silicon) and headless Chrome:
+
+| Metric | Value |
+|---|---|
+| Lexicon | 2,290 words (CMUdict-derived, hand-checked overrides) |
+| `Hello world.` | `həlˈoʊ wˈɜːld` -> 16 phoneme IDs, 0 pad tokens |
+| First 4-frame chunk | **20.4 ms** in Chrome (`First PCM Chunk` card), 5.0 ms warm in Node |
+| Full 3.62 s sentence | 46.7 ms total, 7 streamed chunks, RTF 0.013 (77x RT) |
+| Streaming playback | 7 `AudioBufferSourceNode` chunks scheduled back-to-back, first chunk at 5.4 ms warm |
