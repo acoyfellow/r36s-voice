@@ -87,8 +87,8 @@
 
   <div class="panel">
     <div class="row" id="presets"></div>
-    <label for="ipaInput">IPA PHONEMES (mapped directly to <code>piper-phoneme-config.json</code> IDs)</label>
-    <input id="ipaInput" type="text" value="həlˈəʊ fɹɒm sˈɪstəm zˈiəɹəʊ ɒnðə θˈɜːti fˈaɪv dˈɒlə hˈandhɛld" />
+    <label for="textInput">TEXT TO SPEAK (plain English · converted to Piper phonemes offline in-browser)</label>
+    <input id="textInput" type="text" value="Hello from System Zero on the thirty five dollar handheld." placeholder="Type any English sentence…" />
     <canvas id="wave" width="880" height="150"></canvas>
     <div class="row">
       <button class="btn primary" id="synthBtn" disabled>Synthesize 24 kHz PCM (Silent)</button>
@@ -734,14 +734,48 @@ function decodeB64(b64) {
 }
 
 const PRESETS = [
-  { label: "System Zero · $35 R36S", ipa: "həlˈəʊ fɹɒm sˈɪstəm zˈiəɹəʊ ɒnðə θˈɜːti fˈaɪv dˈɒlə hˈandhɛld" },
-  { label: "Hello World", ipa: "həloʊ wɜːld" },
-  { label: "Thermal Safe · ALLOW_S0", ipa: "θˈɜːməl sˈeɪf əlˈaʊ sˈɪstəm zˈiəɹəʊ" },
-  { label: "Thermal Limit · ABORT", ipa: "θˈɜːməl lˈɪmɪt əbˈɔːt" },
+  { label: "System Zero · $35 R36S", text: "Hello from System Zero on the thirty five dollar handheld." },
+  { label: "Hello World", text: "Hello world." },
+  { label: "Thermal Safe · ALLOW_S0", text: "Thermal safe. Allow System Zero." },
+  { label: "Thermal Limit · ABORT", text: "Thermal limit reached. Abort." },
 ];
 
+// Compact offline English -> IPA dictionary + letter-to-sound fallback for browser demo
+const LEX = {
+  "hello":"həloʊ","world":"wɜːld","from":"fɹʌm","system":"sɪstəm","zero":"zɪəɹoʊ","one":"wʌn","two":"tuː","three":"θɹiː",
+  "four":"fɔː","five":"faɪv","six":"sɪks","seven":"sɛvən","eight":"eɪt","nine":"naɪn","ten":"tɛn","thirty":"θɜːti",
+  "on":"ɒn","the":"ðə","a":"ə","an":"æn","in":"ɪn","to":"tuː","of":"ʌv","and":"ænd","or":"ɔː","for":"fɔː","with":"wɪð",
+  "is":"ɪz","are":"ɑː","was":"wɒz","be":"biː","it":"ɪt","this":"ðɪs","that":"ðæt","here":"hɪə","now":"naʊ","live":"laɪv",
+  "dollar":"dɒlə","handheld":"hændhɛld","thermal":"θɜːməl","safe":"seɪf","allow":"əlaʊ","limit":"lɪmɪt","reached":"ɹiːtʃt",
+  "abort":"əbɔːt","voice":"vɔɪs","offline":"ɒflaɪn","tiny":"taɪni","fast":"fɑːst","cool":"kuːl","ready":"ɹɛdi",
+  "battery":"bætəɹi","screen":"skɹiːn","spore":"spɔː","maxwell":"mækswɛl","demon":"diːmən","tokens":"toʊkənz","test":"tɛst",
+  "good":"ɡʊd","morning":"mɔːnɪŋ","night":"naɪt","sleep":"sliːp","silent":"saɪlənt","mode":"moʊd","check":"tʃɛk",
+  "all":"ɔːl","systems":"sɪstəmz","nominal":"nɒmɪnəl","warning":"wɔːnɪŋ","critical":"kɹɪtɪkəl","stop":"stɒp","start":"stɑːt",
+  "computer":"kəmpjuːtə","device":"dɪvaɪs","running":"ɹʌnɪŋ","local":"loʊkəl","edge":"ɛdʒ","cloud":"klaʊd","ai":"eɪ aɪ"
+};
+
+function wordToIpa(w) {
+  const clean = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!clean) return "";
+  if (LEX[clean]) return LEX[clean];
+  // Simple English letter-to-IPA rules for unknown words
+  let s = clean
+    .replace(/tion$/g, "ʃən").replace(/ing$/g, "ɪŋ").replace(/ight/g, "aɪt")
+    .replace(/ee|ea/g, "iː").replace(/oo/g, "uː").replace(/ou|ow/g, "aʊ")
+    .replace(/ai|ay/g, "eɪ").replace(/sh/g, "ʃ").replace(/ch/g, "tʃ")
+    .replace(/th/g, "θ").replace(/ph/g, "f").replace(/ck/g, "k")
+    .replace(/qu/g, "kw").replace(/c(?=[eiy])/g, "s").replace(/c/g, "k")
+    .replace(/x/g, "ks").replace(/y$/g, "i").replace(/j/g, "dʒ")
+    .replace(/r/g, "ɹ").replace(/a/g, "æ").replace(/e/g, "ɛ").replace(/i/g, "ɪ").replace(/o/g, "ɒ").replace(/u/g, "ʌ");
+  return s;
+}
+
+function englishToIpa(text) {
+  return text.trim().split(/\s+/).map(wordToIpa).filter(Boolean).join(" ");
+}
+
 const presetsEl = document.getElementById("presets");
-const ipaInput = document.getElementById("ipaInput");
+const textInput = document.getElementById("textInput");
 const synthBtn = document.getElementById("synthBtn");
 const playBtn = document.getElementById("playBtn");
 const dlBtn = document.getElementById("dlBtn");
@@ -763,8 +797,93 @@ for (const [idx, p] of PRESETS.entries()) {
   b.onclick = () => {
     document.querySelectorAll(".pill").forEach((el) => el.classList.remove("active"));
     b.classList.add("active");
-    ipaInput.value = p.ipa;
+    textInput.value = p.text;
     runSynth();
+  };
+  presetsEl.appendChild(b);
+}
+
+function drawWave(pcm) {
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = "#070707";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#1f2937";
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  ctx.strokeStyle = "#38bdf8";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  const step = Math.max(1, Math.floor(pcm.length / W));
+  for (let x = 0; x < W; x++) {
+    const start = x * step;
+    let mn = 1, mx = -1;
+    for (let i = 0; i < step && start + i < pcm.length; i++) {
+      const v = pcm[start + i];
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    const y1 = (1 - mx) * (H * 0.45) + H * 0.05;
+    const y2 = (1 - mn) * (H * 0.45) + H * 0.05;
+    ctx.moveTo(x, y1); ctx.lineTo(x, y2);
+  }
+  ctx.stroke();
+}
+
+function encodeWav(pcm) {
+  const dataBytes = pcm.length * 2;
+  const buf = new ArrayBuffer(44 + dataBytes);
+  const v = new DataView(buf);
+  const ws = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); v.setUint32(4, 36 + dataBytes, true); ws(8, "WAVE");
+  ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 24000, true); v.setUint32(28, 48000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  ws(36, "data"); v.setUint32(40, dataBytes, true);
+  for (let i = 0; i < pcm.length; i++) {
+    const s = Math.max(-1, Math.min(1, pcm[i]));
+    v.setInt16(44 + i * 2, Math.round(s * 32767), true);
+  }
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+function runSynth() {
+  const raw = textInput.value.trim() || "Hello world.";
+  const ipa = englishToIpa(raw);
+  const ids = [1];
+  for (const ch of ipa) if (phonemeMap[ch]) ids.push(...phonemeMap[ch], 0);
+  ids.push(2);
+  const t0 = performance.now();
+  const pcm = synthesize_ids(weights, ids);
+  const ms = performance.now() - t0;
+  lastPcm = pcm;
+  drawWave(pcm);
+  const dur = pcm.length / 24000;
+  const speedup = dur / (ms / 1000);
+  liveRtfEl.textContent = speedup.toFixed(1) + "× RT";
+  if (lastWavUrl) URL.revokeObjectURL(lastWavUrl);
+  lastWavUrl = URL.createObjectURL(encodeWav(pcm));
+  synthBtn.disabled = false;
+  playBtn.disabled = false;
+  dlBtn.disabled = false;
+  statsEl.innerHTML = "<span><b>" + ids.length + "</b> phoneme IDs</span><span><b>" + pcm.length.toLocaleString() + "</b> samples (<b>" + dur.toFixed(2) + "s</b> @ 24 kHz)</span><span>synth <b>" + ms.toFixed(1) + " ms</b> (RTF <b>" + ((ms / 1000) / dur).toFixed(3) + "</b>)</span><span><b>0 B</b> network fetches · silent until Play</span>";
+}
+
+synthBtn.onclick = runSynth;
+textInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runSynth(); });
+dlBtn.onclick = () => {
+  if (!lastWavUrl) return;
+  const a = document.createElement("a");
+  a.href = lastWavUrl; a.download = "r36s-voice-24k.wav"; a.click();
+};
+playBtn.onclick = async () => {
+  if (!lastPcm) return;
+  audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+  if (audioCtx.state === "suspended") await audioCtx.resume();
+  const ab = audioCtx.createBuffer(1, lastPcm.length, 24000);
+  ab.getChannelData(0).set(lastPcm);
+  const src = audioCtx.createBufferSource();
+  src.buffer = ab; src.connect(audioCtx.destination); src.start();
+};
+
+runSynth();
   };
   presetsEl.appendChild(b);
 }
