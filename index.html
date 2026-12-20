@@ -330,6 +330,17 @@ dlBtn.onclick = () => {
 };
 playBtn.onclick = () => { playStreaming().catch((err) => { statsEl.textContent = "playback error: " + err.message; }); };
 
+// Warm the JIT (durations/controls matrix paths + the G2P rule tables) with a throwaway pass so the
+// measured first-chunk latency below is the steady-state number, not a cold-interpreted one.
+// This renders 2 phonemes to a Float32Array that is thrown away: nothing is played, nothing is stored.
+function warmupEngine() {
+  try {
+    englishToIpa("warm up the engine.");
+    for (const _ of stream_ids(weights, [1, 14, 17, 2], { firstChunkFrames: 4, chunkFrames: 16 })) { /* discarded */ }
+  } catch (e) { /* warmup is best-effort */ }
+}
+
+warmupEngine();
 runSynth();
 </script>
 </body>
