@@ -30,3 +30,21 @@ bash build-aarch64.sh   # uses Docker linux/arm64 alpine:3.21
 
 ## License
 `snt_tiny.c`, `snt_tiny.h`, `snt_tiny_cli.c`, and `speak.mjs` are MIT (per Ampixa Labs' `LICENSE.MIT` split). Calling `/usr/bin/espeak` as an external OS process keeps the binary permissively licensed.
+
+## Silent end-to-end proof (physical R36S, zero speaker output)
+
+`r36s-talk.sh` wires: **595 B Maxwell S0 gatekeeper** (evolved 6-8-4 demon, hard 65 °C abort) -> brain or prompt text -> `/usr/bin/espeak -v en-us -q --ipa` -> `snt_tiny_aarch64` (static ELF) or `speak.mjs` -> 24 kHz S16_LE WAV in `/tmp` -> SHA-256 + RTF receipt -> `/tmp` cleaned on EXIT. It never calls `aplay`.
+
+| Metric | Value (physical R36S ARM64, 2026-12-20) |
+|---|---|
+| Engine | `snt_tiny_aarch64` static ELF, 91,080 B (zig cc `aarch64-linux-musl`, stripped) |
+| Text | `Hello from System Zero` -> `həlˈoʊ fɹʌm sˈɪstəm zˈiəɹoʊ` (29 ids) |
+| WAV | 92,204 B (1.92 s @ 24 kHz S16_LE mono) |
+| SHA-256 | `4f385c7a7eb5d9dabc7236580a36bc5b1856390ca42d4a1784aee003d4ec5d99` |
+| Synth | 151.0 ms, RTF 0.0786 (12.7x realtime), 30,240 B arena |
+| Thermals | 55.00/55.45 °C before -> 58.64/56.36 °C after (65 °C envelope) |
+| Speaker | 0 aplay calls, `/tmp` cleaned |
+
+Receipt: `receipts/r36s-silent-e2e.json`. Brain (`r36s_llm_bend` + `smollm2-135m`) is optional (`USE_BRAIN=1`): it ran 8 tokens in 0.50 s (18.2 tok/s) but pushed `thermal_zone0` to 65.77 °C, above the envelope, so it is off by default.
+
+Cross-compile: `zig cc -target aarch64-linux-musl -O3 -static -s` on machine `work` (zig 0.16.0). The static ELF is 91,080 B, not ~51 KB.

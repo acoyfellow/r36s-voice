@@ -1,0 +1,57 @@
+{
+  "schema": "r36s.silent-e2e.v1",
+  "at": "2026-12-20T15:44:59.424Z",
+  "device": "physical R36S ARM64 (ArkOS, aarch64, kernel 4.4.189)",
+  "machine": "r36s",
+  "silent": true,
+  "speakerOutput": false,
+  "aplayCalls": 0,
+  "script": "r36s-talk.sh (3631 B)",
+  "pipeline": "maxwell S0 gatekeeper -> prompt text -> /usr/bin/espeak -v en-us -q --ipa -> snt_tiny_aarch64 -> /tmp/r36s_talk.wav -> sha256+RTF receipt -> /tmp cleaned",
+  "engine": "snt_tiny_aarch64 (static ELF, zig cc aarch64-linux-musl, stripped, 91,080 B)",
+  "engineSha256": "c76d2c7a8d32fb1c8e9172aae3238e17b54c1ff829fdbffd8fd23285f81dfd2e",
+  "brain": "prompt-text",
+  "brainNote": "r36s_llm_bend (smollm2-135m, 4 threads) was probed separately: 8 tokens in 0.50 s (18.2 tok/s) but it drove thermal_zone0 from 52.5 C to 65.77 C, above the 65 C hard envelope, so the brain stage is disabled by default in the silent proof (USE_BRAIN=1 to enable).",
+  "text": "Hello from System Zero",
+  "g2p": { "tool": "/usr/bin/espeak -v en-us -q --ipa", "ipa": "həlˈoʊ fɹʌm sˈɪstəm zˈiəɹoʊ", "ids": 29 },
+  "synthMs": 151.0,
+  "arenaBytes": 30240,
+  "wav": {
+    "format": "24 kHz S16_LE mono (RIFF/WAVE)",
+    "bytes": 92204,
+    "pcmBytes": 92160,
+    "samples": 46080,
+    "durationSec": 1.92,
+    "sha256": "4f385c7a7eb5d9dabc7236580a36bc5b1856390ca42d4a1784aee003d4ec5d99"
+  },
+  "rtf": 0.0786,
+  "realtimeFactor": 12.7,
+  "gatekeeper": {
+    "source": "maxwell.customer0.dev maxwell_evolve(generations=40, seed=42)",
+    "bytes": 595,
+    "arch": "6-8-4",
+    "params": 92,
+    "sha256": "dd9255c85f404cd3aa3b83f985c0ed8c4ae1b67008c9b134f24fe3f6c633e873",
+    "fitness": 167.1,
+    "survived": "4/4"
+  },
+  "gateActionBefore": "ALLOW_S0",
+  "gateActionAfter": "ALLOW_S0",
+  "thermalBeforeC": { "zone0": 55.0, "zone1": 55.454 },
+  "thermalAfterC": { "zone0": 58.636, "zone1": 56.363 },
+  "thermalEnvelopeC": 65,
+  "thermalOk": true,
+  "crossCompile": {
+    "possible": true,
+    "tool": "zig 0.16.0 on machine 'work' (macOS arm64) -> zig cc -target aarch64-linux-musl -O3 -static -s",
+    "binaryBytes": 91080,
+    "note": "Static ELF is 91,080 B (not ~51 KB): musl libc startup + stdio. Runs and is verified on the physical R36S. Docker (linux/arm64 alpine) is also available on work; aarch64-linux-gnu-gcc is not installed. Node v20 fallback (speak.mjs) remains in the script for hosts without the ELF."
+  },
+  "r36sLlmAsm": {
+    "github": "https://github.com/acoyfellow/r36s-llm-asm",
+    "present": true,
+    "localBinary": "~/myax/llm-asm/r36s_llm_bend (27,824 B) + ~/myax/models/smollm2-135m.r36m",
+    "usedInProof": false
+  },
+  "tmpCleanup": "verified: no /tmp/r36s_talk* files remain after EXIT trap"
+}
