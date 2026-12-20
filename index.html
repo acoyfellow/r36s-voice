@@ -105,8 +105,8 @@
 </div>
 
 <script type="module">
-const BASE = location.origin === "null" ? "https://spore.customer0.dev/apps/acoyfellow/r36s-voice" : ".";
-const { parse_blob, synthesize_ids, stored_numbers } = await import(BASE + "/tiny_voice.js");
+const BASE = (!location.origin || location.origin === "null") ? "https://spore.customer0.dev/apps/acoyfellow/r36s-voice" : ".";
+let parse_blob, synthesize_ids, stored_numbers;
 
 const PRESETS = [
   { label: "System Zero · $35 R36S", ipa: "həlˈəʊ fɹɒm sˈɪstəm zˈiəɹəʊ ɒnðə θˈɜːti fˈaɪv dˈɒlə hˈandhɛld" },
@@ -218,6 +218,8 @@ playBtn.onclick = async () => {
 };
 
 try {
+  const mod = await import(BASE + "/sano_bundle.js");
+  ({ parse_blob, synthesize_ids, stored_numbers } = mod);
   const [binRes, cfgRes] = await Promise.all([fetch(BASE + "/tiny_f16.bin"), fetch(BASE + "/piper-phoneme-config.json")]);
   const bin = new Uint8Array(await binRes.arrayBuffer());
   const cfg = await cfgRes.json();
