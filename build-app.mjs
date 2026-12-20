@@ -5,9 +5,9 @@ const binB64 = fs.readFileSync("tiny_f16.bin").toString("base64");
 let html = fs.readFileSync("index.html", "utf8");
 
 // Replace the <script>...</script> block with self-contained inline module
-const start = html.indexOf('<script type="module">');
-const end = html.indexOf('</script>', start) + '</script>'.length;
-const inlineScript = `<script type="module">
+const start = html.search(/<script[^>]*>/);
+const end = html.indexOf("</scr" + "ipt>", start) + 9;
+const inlineScript = `<script>
 ${bundle}
 const { parse_blob, synthesize_ids, stored_numbers } = SanoTTS;
 const CFG = ${cfg};
