@@ -12,7 +12,7 @@ assert.equal(stored_numbers(w), 26515, "expected 26,515 stored numbers");
 const map = cfg.phoneme_id_map;
 const ipa = "həloʊ wɜːld";
 const ids = [1];
-for (const ch of ipa) if (map[ch]) ids.push(...map[ch], 0);
+for (const ch of ipa) if (map[ch]) ids.push(...map[ch]);
 ids.push(2);
 
 const pcm = synthesize_ids(w, ids);
