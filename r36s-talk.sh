@@ -50,7 +50,7 @@ echo "text: $TEXT"
 
 # ---- 3. Offline G2P: espeak en-us -> Piper phoneme ids ----------------------
 node "$DIR/tools/s0_voice.mjs" ids "$TEXT" > "$TMP_IDS" 2> "$TMP_PCM.ipa"
-IPA="$(head -1 "$TMP_PCM.ipa")"
+IPA="$(head -1 "$TMP_PCM.ipa" | sed 's/^ipa: //')"
 echo "$IPA"
 
 # ---- 4. Synthesis (silent, to PCM file only) --------------------------------
