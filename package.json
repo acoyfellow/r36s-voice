@@ -1,0 +1,8 @@
+{
+  "name": "r36s-voice",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node test.mjs"
+  }
+}

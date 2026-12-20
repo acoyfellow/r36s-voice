@@ -1,0 +1,6 @@
+{
+  "name": "r36s-voice",
+  "runtime": "linux-do",
+  "image": "blank",
+  "zeroContainers": true
+}
